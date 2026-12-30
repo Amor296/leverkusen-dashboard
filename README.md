@@ -4,7 +4,7 @@ An interactive dashboard of every Bundesliga match of Bayer Leverkusen's 2023/24
 
 **[Open the dashboard](https://amor296.github.io/leverkusen-dashboard/)**
 
-![Dashboard preview](preview.png)
+![Dashboard preview](reports/figures/preview.png)
 
 ---
 
@@ -16,8 +16,9 @@ An interactive dashboard of every Bundesliga match of Bayer Leverkusen's 2023/24
 4. [What I built, step by step](#what-i-built-step-by-step)
 5. [How the numbers are checked](#how-the-numbers-are-checked)
 6. [Definitions and limits](#definitions-and-limits)
-7. [Run it yourself](#run-it-yourself)
-8. [What I learned](#what-i-learned)
+7. [Project structure](#project-structure)
+8. [Run it yourself](#run-it-yourself)
+9. [What I learned](#what-i-learned)
 
 ---
 
@@ -55,19 +56,19 @@ Five tabs. Everything is clickable: a match in any chart opens it in the Match c
 
 ## What I built, step by step
 
-1. **Planned it first.** [`SPEC.md`](SPEC.md) lists the questions the dashboard must answer, the data, exact definitions, and one measurable test per task.
-2. **Data pipeline ([`build.py`](build.py)).** Downloads the season's match list, then each match's events and line-ups from StatsBomb open data, one at a time. Each file (about 3-4 MB) is read in memory and reduced, so the 34 matches end up as one 260 KB `data.json`. For every match it computes:
+1. **Planned it first.** [`references/SPEC.md`](references/SPEC.md) lists the questions the dashboard must answer, the data, exact definitions, and one measurable test per task.
+2. **Data pipeline ([`src/leverkusen/`](src/leverkusen)).** Downloads the season's match list, then each match's events and line-ups from StatsBomb open data, one at a time. Each file (about 3-4 MB) is read in memory and reduced, so the 34 matches end up as one 260 KB [`data/processed/data.json`](data/processed/data.json). For every match it computes:
    - shots with location, xG, body part, situation and outcome, and the goal list with assists;
    - team stats for both sides (passes and accuracy, final-third and box entries, crosses, corners, pressures, tackles, interceptions, dribbles, fouls, cards);
    - starting formations, and a pass network: the average position of each starter and how many passes connected each pair, up to the first substitution;
    - each player's minutes from line-ups and substitutions, and their season totals and per-match log.
-3. **Tests ([`test_data.py`](test_data.py)).** Seven checks against the real season (see below). The data was only used once they passed.
-4. **Dashboard ([`index.html`](index.html)).** Plain HTML, CSS and JavaScript. Every chart (pitches, bars, lines, scatter, network) is drawn by hand in SVG, with no chart library. It loads instantly, works offline, and needs no server, so it runs free on GitHub Pages.
+3. **Tests ([`tests/test_data.py`](tests/test_data.py)).** Seven checks against the real season (see below). The data was only used once they passed.
+4. **Dashboard ([`docs/index.html`](docs/index.html)).** Plain HTML, CSS and JavaScript. Every chart (pitches, bars, lines, scatter, network) is drawn by hand in SVG, with no chart library. It loads instantly, works offline, and needs no server, so it runs free on GitHub Pages.
 5. **Checked it in a browser.** Every tab was opened and screenshotted headless to make sure there are no errors and the numbers on the page match `data.json`.
 
 ## How the numbers are checked
 
-[`test_data.py`](test_data.py) runs seven checks:
+[`tests/test_data.py`](tests/test_data.py) runs seven checks:
 
 | Check | Why |
 |---|---|
@@ -93,15 +94,47 @@ The top scorers also match the public figures: Victor Boniface 14, Florian Wirtz
 - **Pass network:** the starting XI only, up to the first substitution, with lines for pairs that completed at least 3 passes.
 - Only Bundesliga matches are included (no cup or European games), because those are the ones in the open data.
 
+## Project structure
+
+Laid out after [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/): code, data, site and documents each in their own place.
+
+```
+leverkusen-dashboard/
+├── README.md              <- this page
+├── LICENSE                <- MIT for the code; the data stays under StatsBomb's agreement
+├── Makefile               <- make data · make test · make serve
+├── requirements.txt       <- pytest (the pipeline needs only the standard library)
+├── data/
+│   └── processed/
+│       └── data.json      <- the whole season reduced to 260 KB
+├── docs/                  <- the website, served by GitHub Pages
+│   ├── index.html         <- the dashboard (HTML, CSS, JavaScript, SVG)
+│   └── data.js            <- the same data, loaded by the page
+├── references/
+│   └── SPEC.md            <- questions, definitions and a test for every task
+├── reports/
+│   └── figures/
+│       └── preview.png    <- screenshot used above
+├── src/
+│   └── leverkusen/        <- the data pipeline
+│       ├── config.py      <- competition, season, team and file paths
+│       ├── dataset.py     <- reads StatsBomb open data over HTTP, with retries
+│       ├── features.py    <- metrics: progressive passes, box entries, minutes, cards, pass networks
+│       └── build.py       <- runs the season and writes data.json and data.js
+└── tests/
+    └── test_data.py       <- 7 checks against the real season
+```
+
 ## Run it yourself
 
 ```bash
-python build.py          # downloads and reduces the 34 matches, about 2 minutes
-python -m pytest -q      # 7 checks
-python -m http.server    # then open http://localhost:8000
+pip install -r requirements.txt
+make data     # or: python -m src.leverkusen.build   (downloads and reduces the 34 matches, about 2 minutes)
+make test     # or: python -m pytest -q              (7 checks)
+make serve    # or: python -m http.server 8000 --directory docs, then open http://localhost:8000
 ```
 
-Only the Python standard library is needed for `build.py`, and `pytest` for the checks. To make the same dashboard for another team or season in the open data, change `COMP`, `SEASON` and `TEAM` at the top of `build.py`.
+To make the same dashboard for another team or season in the open data, change `COMP`, `SEASON` and `TEAM` in [`src/leverkusen/config.py`](src/leverkusen/config.py).
 
 ## What I learned
 

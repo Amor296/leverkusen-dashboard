@@ -1,8 +1,8 @@
-"""Checks from SPEC.md (D1-D4) against data.json."""
+"""Checks from references/SPEC.md against data/processed/data.json."""
 import json
 from pathlib import Path
 
-D = json.loads(Path(__file__).with_name("data.json").read_text(encoding="utf-8"))
+D = json.loads((Path(__file__).resolve().parents[1] / "data" / "processed" / "data.json").read_text(encoding="utf-8"))
 M, P = D["matches"], D["players"]
 
 
