@@ -4,154 +4,384 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leverkusen 2023/24: the unbeaten season | Amr Alaa</title>
-<meta name="description" content="Interactive dashboard of Bayer Leverkusen's unbeaten 2023/24 Bundesliga season, built from StatsBomb open data.">
+<meta name="description" content="Interactive dashboard of Bayer Leverkusen's unbeaten 2023/24 Bundesliga season: every match, goal, shot and player, from StatsBomb open data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1512;--card:#14201b;--line:#25352d;--ink:#e9f1ec;--mute:#93a69b;--us:#e32221;--them:#6aa8ff;--goal:#ffd23f;--w:#2fbf71;--d:#c9a227;--grass:#173326}
+:root{--red:#e32221;--red2:#b5121b;--bg:#0b0b0b;--card:#151515;--card2:#1c1c1c;--line:#2a2a2a;--ink:#fff;--mute:#a1a1a1;--dim:#6b6b6b;--them:#8f8f8f;--goal:#fff;--draw:#9a9a9a;--grass:#101a14;--grass2:#13201a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-header{padding:28px 20px 10px;max-width:1100px;margin:auto}
-h1{margin:0 0 4px;font-size:clamp(22px,4vw,34px);letter-spacing:-.5px}
-.sub{color:var(--mute);margin:0}
-main{max-width:1100px;margin:auto;padding:0 20px 40px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.kpi span{color:var(--mute);font-size:13px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-h2{font-size:17px;margin:0 0 4px}
-.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
-svg{display:block;width:100%;height:auto}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:6px}
+.cond{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.3px}
+/* hero */
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#000 0 55%,var(--red2) 55% 57%,var(--red) 57% 100%);border-bottom:4px solid var(--red)}
+.hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(0,0,0,.08) 26px 52px);pointer-events:none}
+.hero .in{position:relative;z-index:1;max-width:1180px;margin:auto;padding:34px 22px 30px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:700;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;padding:5px 10px;border-radius:4px}
+.hero h1{margin:12px 0 6px;font-size:clamp(40px,7vw,78px);line-height:.92;text-transform:uppercase;font-weight:800}
+.hero h1 span{color:var(--red)}
+.hero p{margin:0;color:#d4d4d4;max-width:560px}
+.big{text-align:right;color:#fff}
+.big b{display:block;font-size:clamp(64px,11vw,140px);line-height:.85;font-weight:800}
+.big span{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+@media(max-width:700px){.hero .in{grid-template-columns:1fr}.big{text-align:left}.hero{background:linear-gradient(160deg,#000 0 70%,var(--red) 70%)}}
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .in{max-width:1180px;margin:auto;display:flex;gap:4px;padding:0 16px;overflow-x:auto}
+nav button{background:none;border:0;color:var(--mute);font:700 17px "Barlow Condensed",Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:14px 14px 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
+nav button:hover{color:#fff}
+main{max-width:1180px;margin:auto;padding:18px 22px 40px}
+.tab{display:none}.tab.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* cards */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g32{grid-template-columns:3fr 2fr}
+@media(max-width:900px){.g2,.g3,.g32{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;position:relative;min-width:0}
+.card h2{margin:0;font:700 20px "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:16px;background:var(--red);border-radius:2px}
+.hint{color:var(--mute);font-size:12.5px;margin:3px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-top:3px solid var(--red)}
+.kpi b{display:block;font:800 30px/1.05 "Barlow Condensed",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin-top:8px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.row{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
-@media(max-width:820px){.row{grid-template-columns:1fr}}
-select,button{background:#0f1915;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
-button[aria-pressed=true]{background:var(--us);border-color:var(--us)}
-.score{font-size:22px;font-weight:700;margin:8px 0 2px;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.stats div{background:#0f1915;border-radius:8px;padding:8px;text-align:center}
-.stats b{display:block;font-size:18px}
-.stats span{color:var(--mute);font-size:12px}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
-th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--mute);font-weight:600;cursor:pointer;user-select:none}
-th.on{color:var(--ink)}
-tr:hover td{background:#18261f}
-.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.tip{position:fixed;pointer-events:none;background:#08100c;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;display:none;z-index:5;max-width:260px}
-footer{color:var(--mute);font-size:13px;max-width:1100px;margin:auto;padding:0 20px 30px}
-.bar{cursor:pointer}.bar:hover{opacity:.8}
+.ax{fill:var(--dim);font-size:11px}
+.clk{cursor:pointer}.clk:hover{opacity:.78}
+/* controls */
+select,.btn{background:var(--card2);color:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 11px;font:500 13.5px Inter,sans-serif;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.btn:hover{border-color:#555}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* hbar list */
+.hb{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hb i{display:block;height:10px;background:var(--red);border-radius:5px}
+.hb em{font-style:normal;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+/* leaders */
+.lead{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:10px;padding:11px 12px}
+.lead .n{font:800 34px/1 "Barlow Condensed",Inter,sans-serif;color:var(--red);min-width:56px;text-align:center}
+.lead small{display:block;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}
+.lead b{font-size:15px}
+/* match */
+.strip{display:grid;grid-template-columns:repeat(34,1fr);gap:3px;margin:10px 0 4px}
+.strip button{height:26px;border:0;border-radius:3px;font:700 11px Inter,sans-serif;color:#fff;cursor:pointer;padding:0}
+.strip button.W{background:var(--red)}.strip button.D{background:#555}
+.strip button[aria-current=true]{outline:2px solid #fff;outline-offset:1px}
+.board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;background:linear-gradient(90deg,#000,#1a0607 50%,#000);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0 14px}
+.board .t{font:800 clamp(20px,3.4vw,34px)/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
+.board .t.r{text-align:right}
+.board .sc{font:800 clamp(40px,6vw,60px)/1 "Barlow Condensed",Inter,sans-serif;background:var(--red);padding:4px 16px;border-radius:8px;font-variant-numeric:tabular-nums}
+.board .meta{grid-column:1/-1;text-align:center;color:var(--mute);font-size:12.5px}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:13px}
+.goals div{padding:3px 0;border-bottom:1px dashed #262626}
+.goals .us{color:#fff}.goals .them{color:var(--mute);text-align:right}
+.cmp{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+.cmp b{font-variant-numeric:tabular-nums}.cmp b:last-child{text-align:right;color:var(--mute)}
+.cmp .bar{display:flex;flex-direction:column;gap:3px}
+.cmp .bar span{font-size:11.5px;color:var(--mute);text-align:center}
+.cmp .bar div{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#333}
+.cmp .bar i{background:var(--red)}.cmp .bar u{background:#6f6f6f}
+/* table */
+.tablewrap{overflow-x:auto;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th.on{color:#fff;box-shadow:inset 0 -2px var(--red)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#1e1e1e}
+tbody tr.sel td{background:#2a0b0d}
+td.heat{position:relative}
+.pc{display:grid;grid-template-columns:260px 1fr;gap:16px}
+@media(max-width:900px){.pc{grid-template-columns:1fr}}
+.pc h3{margin:0;font:800 34px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
+.pc .pos{color:var(--red);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mini div{background:var(--card2);border-radius:8px;padding:8px;text-align:center}
+.mini b{display:block;font:800 22px "Barlow Condensed",Inter,sans-serif}
+.mini span{color:var(--mute);font-size:11px}
+.tip{position:fixed;pointer-events:none;background:#000;border:1px solid #3a3a3a;border-left:3px solid var(--red);border-radius:6px;padding:7px 10px;font-size:12.5px;display:none;z-index:50;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+footer{color:var(--mute);font-size:12.5px;max-width:1180px;margin:auto;padding:0 22px 34px;border-top:1px solid var(--line);padding-top:16px}
+.mt{margin-top:14px}
 </style>
 </head>
 <body>
-<header>
-<h1>Leverkusen 2023/24: the unbeaten season</h1>
-<p class="sub">Every Bundesliga match of Xabi Alonso's champions, from StatsBomb open data. Pick a match, sort the players.</p>
-</header>
+<div class="hero"><div class="in">
+<div><span class="badge">Bundesliga 2023/24 · Champions</span>
+<h1 class="cond">Leverkusen<br><span>Unbeaten</span></h1>
+<p>Every match, goal, shot and player of Xabi Alonso's title season, from StatsBomb event data. 34 games, 0 defeats.</p></div>
+<div class="big cond"><b id="heroPts">90</b><span>points · 28 W · 6 D · 0 L</span></div>
+</div></div>
+<nav><div class="in" role="tablist">
+<button role="tab" data-t="season" aria-selected="true">Season</button>
+<button role="tab" data-t="goals" aria-selected="false">Goals &amp; shots</button>
+<button role="tab" data-t="match" aria-selected="false">Match centre</button>
+<button role="tab" data-t="players" aria-selected="false">Players</button>
+<button role="tab" data-t="style" aria-selected="false">Style of play</button>
+</div></nav>
 <main>
+<!-- SEASON -->
+<section class="tab on" id="season">
 <div class="kpis" id="kpis"></div>
-
-<section>
-<h2>Match by match: chances created and conceded</h2>
-<p class="hint">Bars show expected goals (xG): up for Leverkusen, down for the opponent. Dots are actual goals. Click a match to open it below.</p>
-<svg id="season" viewBox="0 0 1000 340" role="img" aria-label="xG for and against in every match"></svg>
-<div class="legend"><span><i class="dot" style="background:var(--us)"></i>Leverkusen xG</span><span><i class="dot" style="background:var(--them)"></i>Opponent xG</span><span><i class="dot" style="background:var(--goal)"></i>Goals</span><span><i class="dot" style="background:var(--d)"></i>Draw (marked under the axis)</span></div>
-</section>
-
-<section>
-<div class="controls"><h2 style="margin-right:auto">One match</h2><select id="pick" aria-label="Choose a match"></select></div>
-<div class="score" id="score"></div>
-<p class="hint" id="meta"></p>
-<div class="row">
-<div><svg id="pitch" viewBox="-2 -2 124 84" role="img" aria-label="Shot map"></svg>
-<div class="legend"><span>Leverkusen attack →</span><span>← Opponent attack</span><span>Bigger circle = higher xG</span><span><i class="dot" style="background:var(--goal)"></i>Goal</span></div></div>
-<div><svg id="race" viewBox="0 0 400 260" role="img" aria-label="xG race by minute"></svg>
-<div class="stats" id="stats"></div></div>
+<div class="grid g32">
+<div class="card"><h2>The title race, game by game</h2><p class="hint">Points collected after every matchday against the maximum possible. Hover for the result.</p><svg id="ptsChart" viewBox="0 0 640 260"></svg>
+<div class="legend"><span><i class="dot" style="background:var(--red)"></i>Points</span><span><i class="dot" style="background:#555"></i>Maximum possible</span><span><i class="dot" style="background:#9a9a9a"></i>Draw</span></div></div>
+<div class="card"><h2>Season leaders</h2><p class="hint">Bundesliga only. Click a name to open the player.</p><div class="grid" id="leaders" style="gap:8px"></div></div>
+</div>
+<div class="card mt"><h2>Chances created and conceded</h2><p class="hint">Expected goals (xG) per match: red up for Leverkusen, grey down for the opponent; white dots are goals. The line is the 5-match average xG. Click a match to open it.</p>
+<svg id="xgChart" viewBox="0 0 1000 330"></svg>
+<div class="legend"><span><i class="dot" style="background:var(--red)"></i>Leverkusen xG</span><span><i class="dot" style="background:var(--them)"></i>Opponent xG</span><span><i class="dot" style="background:#fff"></i>Goal</span><span><i class="dot" style="background:#f2c94c"></i>5-match average</span></div></div>
+<div class="grid g3 mt">
+<div class="card"><h2>Home and away</h2><p class="hint">Record and averages per match.</p><div id="homeAway"></div></div>
+<div class="card"><h2>Formations</h2><p class="hint">Starting shape and record with it.</p><div id="forms"></div></div>
+<div class="card"><h2>Against the table</h2><p class="hint">Goal difference by opponent, both games added.</p><div id="opps" style="max-height:300px;overflow:auto;padding-right:4px"></div></div>
 </div>
 </section>
 
-<section>
-<div class="controls"><h2 style="margin-right:auto">Players</h2>
-<button id="per90" aria-pressed="false">Per 90</button>
-<label class="hint" style="margin:0">Min. minutes <select id="minmin"><option>0</option><option selected>450</option><option>900</option><option>1800</option></select></label></div>
-<p class="hint">Click a column to sort. xA = xG of the shots a player's passes set up. Progressive = completed passes that move the ball 10+ yards forward into the final 60 yards.</p>
-<div class="tablewrap"><table id="players"></table></div>
+<!-- GOALS -->
+<section class="tab" id="goals">
+<div class="grid g2">
+<div class="card"><h2>When the goals came</h2><p class="hint">Goals scored and conceded in each 15-minute block (90+ counted in the last).</p><svg id="minChart" viewBox="0 0 500 250"></svg>
+<div class="legend"><span><i class="dot" style="background:var(--red)"></i>Scored</span><span><i class="dot" style="background:var(--them)"></i>Conceded</span></div></div>
+<div class="card"><h2>How the goals came</h2><p class="hint">Leverkusen's 89 goals. Situation = how the move that led to the goal started (StatsBomb play pattern).</p><div class="grid g2" style="gap:10px"><div id="howPlay"></div><div><div id="howBody"></div><div id="howBox" class="mt"></div></div></div></div>
+</div>
+<div class="card mt"><div class="controls" style="justify-content:space-between"><h2>Every shot of the season</h2>
+<div class="controls"><button class="btn" data-side="us" aria-pressed="true">Leverkusen</button><button class="btn" data-side="them" aria-pressed="false">Opponents</button><button class="btn" id="goalsOnly" aria-pressed="false">Goals only</button><button class="btn" id="noPens" aria-pressed="false">No penalties</button></div></div>
+<p class="hint" id="shotNote"></p>
+<div class="grid g32"><svg id="allShots" viewBox="58 -2 64 84"></svg><div id="shotSide"></div></div></div>
+</section>
+
+<!-- MATCH -->
+<section class="tab" id="match">
+<div class="controls" style="justify-content:space-between"><div class="controls"><button class="btn" id="prev" aria-label="Previous match">◀</button><select id="pick" aria-label="Choose a match"></select><button class="btn" id="next" aria-label="Next match">▶</button></div><span class="hint" style="margin:0">Red = win, grey = draw</span></div>
+<div class="strip" id="strip"></div>
+<div class="board" id="board"></div>
+<div class="grid g2">
+<div class="card"><h2>Goals</h2><div class="goals" id="goalList"></div></div>
+<div class="card"><h2>xG race</h2><svg id="race" viewBox="0 0 420 230"></svg></div>
+</div>
+<div class="grid g2 mt">
+<div class="card"><h2>Shot map</h2><p class="hint">Leverkusen attack right, the opponent left. Bigger circle = higher xG, white = goal.</p><svg id="pitch" viewBox="-2 -2 124 84"></svg></div>
+<div class="card"><h2>Pass network</h2><p class="hint" id="netNote"></p><svg id="net" viewBox="-2 -2 124 84"></svg></div>
+</div>
+<div class="card mt"><h2>Match stats</h2><div class="grid g2" id="cmp" style="gap:0 30px"></div></div>
+</section>
+
+<!-- PLAYERS -->
+<section class="tab" id="players">
+<div class="card" id="pcard"></div>
+<div class="card mt"><div class="controls" style="justify-content:space-between"><h2>Squad numbers</h2>
+<div class="controls"><select id="cols" aria-label="Column set"><option value="attack">Attack</option><option value="pass">Passing &amp; creation</option><option value="def">Defending</option></select><button class="btn" id="per90" aria-pressed="false">Per 90</button><label class="hint" style="margin:0">Min. minutes <select id="minmin"><option>0</option><option selected>450</option><option>900</option><option>1800</option></select></label></div></div>
+<p class="hint">Click a column to sort, a row to open the player. xA = xG of the shots a player's passes set up. Prog. = completed passes moving the ball 10+ yards forward into the final 60 yards.</p>
+<div class="tablewrap"><table id="ptable"></table></div></div>
+</section>
+
+<!-- STYLE -->
+<section class="tab" id="style">
+<div class="kpis" id="styleKpis"></div>
+<div class="grid g2">
+<div class="card"><h2>Ball and territory</h2><p class="hint">Leverkusen's share of all passes in each match, MD1 to MD34. Hover for final-third and box entries, click to open the match.</p><svg id="terr" viewBox="0 0 500 260"></svg>
+<div class="legend"><span><i class="dot" style="background:var(--red)"></i>Leverkusen</span><span><i class="dot" style="background:var(--them)"></i>Opponents</span></div></div>
+<div class="card"><h2>Season averages per match</h2><p class="hint">Leverkusen against what their opponents managed.</p><div id="avgCmp"></div></div>
+</div>
+<div class="card mt"><h2>Who links the team</h2><p class="hint">Completed passes per 90 against progressive passes per 90 (players with 900+ minutes). Circle size = minutes.</p><svg id="scatter" viewBox="0 0 1000 380"></svg></div>
 </section>
 </main>
-<footer>Data: <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a>. Minutes come from line-ups and substitutions (red cards not subtracted). Built by <a href="https://amor296.github.io/">Amr Alaa</a> · <a href="https://github.com/Amor296/leverkusen-dashboard">code</a></footer>
+<footer>Data: <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a> (Bundesliga 2023/24, 34 matches). Minutes come from line-ups and substitutions; red cards not subtracted. Share of passes stands in for possession. Not affiliated with Bayer 04 Leverkusen. Built by <a href="https://amor296.github.io/">Amr Alaa</a> · <a href="https://github.com/Amor296/leverkusen-dashboard">code</a></footer>
 <div class="tip" id="tip"></div>
 <script src="data.js"></script>
 <script>
 const D=window.DATA,M=D.matches,P=D.players,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const el=(tag,a={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.appendChild(e);return e};
-const tip=$('tip'),show=(ev,h)=>{tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(ev.clientX+12,innerWidth-270)+'px';tip.style.top=ev.clientY+12+'px'},hide=()=>tip.style.display='none';
-const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2);
-const short=n=>n.replace('Borussia ','').replace('Eintracht ','').replace('1. FC ','').replace(' 04','').replace('VfL ','').replace('VfB ','').replace('TSG ','').replace('SC ','').replace('FC ','').replace('SV ','');
+const txt=(p,x,y,s,a={})=>{const t=el('text',{x,y,...a},p);t.textContent=s;return t};
+const tip=$('tip'),show=(ev,h)=>{tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(ev.clientX+14,innerWidth-290)+'px';tip.style.top=(ev.clientY+14)+'px'},hide=()=>tip.style.display='none';
+const hov=(n,h)=>{n.addEventListener('mousemove',ev=>show(ev,typeof h=='function'?h():h));n.addEventListener('mouseleave',hide)};
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),avg=(a,f)=>sum(a,f)/a.length,f0=x=>Math.round(x),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2);
+const short=n=>n.replace(/^(Borussia|Eintracht|1\. FC|FC|VfL|VfB|TSG|SC|SV|RB|Sport-Club) /,'').replace(' 04','').replace(' 1899','').replace(' 05','');
+const pct=(a,b)=>b?100*a/b:0;
+// tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+function go(t){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==t));hide();scrollTo({top:document.querySelector('nav').offsetTop,behavior:'smooth'})}
 
-// KPIs
-const W=M.filter(m=>m.result=='W').length,Dr=M.filter(m=>m.result=='D').length,L=M.filter(m=>m.result=='L').length;
+// ---------- SEASON ----------
+const W=M.filter(m=>m.result=='W').length,Dr=M.filter(m=>m.result=='D').length,PTS=3*W+Dr;
 const GF=sum(M,m=>m.gf),GA=sum(M,m=>m.ga),XF=sum(M,m=>m.xg_for),XA=sum(M,m=>m.xg_against);
-$('kpis').innerHTML=[[`${W}-${Dr}-${L}`,'won, drawn, lost'],[`${GF}-${GA}`,'goals for and against'],[`${f1(XF)}-${f1(XA)}`,'xG for and against'],
-[`${M.filter(m=>m.xg_for>m.xg_against).length}/34`,'matches with more xG than the opponent'],[`${f1(sum(M,m=>m.possession)/34)}%`,'average share of passes']]
+const late=M.filter(m=>m.goals.some(g=>g.team=='us'&&g.min>=88)).length;
+const US=k=>sum(M,m=>m.stats.us[k]),TH=k=>sum(M,m=>m.stats.them[k]);
+$('heroPts').textContent=PTS;
+$('kpis').innerHTML=[[PTS,'points'],[`${GF}–${GA}`,'goals'],[`+${GF-GA}`,'goal difference'],[`${f1(XF)}–${f1(XA)}`,'xG for–against'],[M.filter(m=>m.ga==0).length,'clean sheets'],
+[late,'matches with a goal in the 88th min or later'],[`${f1(avg(M,m=>m.possession))}%`,'share of passes'],[`${f0(pct(US('passes_ok'),US('passes')))}%`,'pass accuracy']]
 .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
 
-// season chart
-(function(){const s=$('season'),mid=200,k=32,bw=1000/34;
-el('line',{x1:0,x2:1000,y1:mid,y2:mid,stroke:'#3a4d43'},s);
-[1,2,3,4].forEach(v=>{el('line',{x1:0,x2:1000,y1:mid-v*k,y2:mid-v*k,stroke:'#1d2b24'},s);if(v<4)el('line',{x1:0,x2:1000,y1:mid+v*k,y2:mid+v*k,stroke:'#1d2b24'},s);
-el('text',{x:2,y:mid-v*k-3,fill:'#5d7066','font-size':10},s).textContent=v+' xG'});
-M.forEach((m,i)=>{const x=i*bw+3,w=bw-6,g=el('g',{class:'bar'},s);
-el('rect',{x,y:mid-m.xg_for*k,width:w,height:m.xg_for*k,fill:'var(--us)',rx:2},g);
-el('rect',{x,y:mid,width:w,height:m.xg_against*k,fill:'var(--them)',rx:2},g);
-for(let j=0;j<m.gf;j++)el('circle',{cx:x+w/2,cy:mid-m.xg_for*k-7-j*8,r:3.2,fill:'var(--goal)'},g);
-for(let j=0;j<m.ga;j++)el('circle',{cx:x+w/2,cy:mid+m.xg_against*k+7+j*8,r:3.2,fill:'var(--goal)'},g);
-if(m.result=='D')el('rect',{x,y:330,width:w,height:6,fill:'var(--d)',rx:2},g);
-g.onmousemove=ev=>show(ev,`<b>${m.home?'vs':'at'} ${m.opponent}</b> · ${m.date}<br>${m.gf}-${m.ga} (${m.result}) · xG ${f2(m.xg_for)}-${f2(m.xg_against)}`);
-g.onmouseleave=hide;g.onclick=()=>{$('pick').value=i;draw(i);$('pick').scrollIntoView({behavior:'smooth',block:'center'})};});
-})();
+(function(){const s=$('ptsChart'),X=i=>40+i*(580/33),Y=v=>230-v*(210/102);
+[0,25,50,75,100].forEach(v=>{el('line',{x1:40,x2:625,y1:Y(v),y2:Y(v),stroke:'#222'},s);txt(s,8,Y(v)+4,v,{class:'ax'})});
+el('polyline',{points:M.map((m,i)=>[X(i),Y(3*(i+1))].join(',')).join(' '),fill:'none',stroke:'#555','stroke-dasharray':'4 4','stroke-width':1.5},s);
+let c=0;const pts=M.map((m,i)=>{c+=m.result=='W'?3:m.result=='D'?1:0;return [X(i),Y(c),c]});
+const area=el('path',{d:`M${X(0)},${Y(0)} `+pts.map(p=>`L${p[0]},${p[1]}`).join(' ')+` L${X(33)},${Y(0)} Z`,fill:'url(#gr)'},s);
+const g=el('linearGradient',{id:'gr',x1:0,x2:0,y1:0,y2:1},el('defs',{},s));el('stop',{offset:0,'stop-color':'#e32221','stop-opacity':.35},g);el('stop',{offset:1,'stop-color':'#e32221','stop-opacity':0},g);
+el('polyline',{points:pts.map(p=>p[0]+','+p[1]).join(' '),fill:'none',stroke:'var(--red)','stroke-width':3,'stroke-linejoin':'round'},s);
+pts.forEach((p,i)=>{const m=M[i],d=el('circle',{cx:p[0],cy:p[1],r:m.result=='D'?4.5:3.2,fill:m.result=='D'?'#9a9a9a':'var(--red)',stroke:'#0b0b0b','stroke-width':1.5,class:'clk'},s);
+hov(d,`<b>MD${m.week} ${m.home?'vs':'at'} ${m.opponent}</b><br>${m.gf}–${m.ga} · ${p[2]} pts after ${i+1} games`);d.onclick=()=>openMatch(i)});
+[1,10,20,30,34].forEach(i=>txt(s,X(i-1)-6,250,'MD'+i,{class:'ax'}));
+txt(s,X(33)-50,Y(PTS)-12,PTS+' pts',{fill:'#fff','font-weight':700,'font-size':14});})();
 
-// one match
-M.forEach((m,i)=>$('pick').add(new Option(`MD${m.week} · ${m.home?'vs':'at'} ${short(m.opponent)} ${m.gf}-${m.ga}`,i)));
-$('pick').onchange=e=>draw(+e.target.value);
-function pitch(s){s.innerHTML='';const a={fill:'none',stroke:'#4c6b5b','stroke-width':.5};
-el('rect',{x:0,y:0,width:120,height:80,fill:'var(--grass)'},s);
-for(let i=0;i<12;i+=2)el('rect',{x:i*10,y:0,width:10,height:80,fill:'#1a3a2b'},s);
+(function(){const by=(k,f)=>[...P].filter(p=>p.minutes>=450||k!='per90').sort((a,b)=>f(b)-f(a))[0];
+const L=[['Goals',p=>p.goals,p=>p.goals],['Assists',p=>p.assists,p=>p.assists],['xA (chances created)',p=>p.xa,p=>f1(p.xa)],['Progressive passes',p=>p.prog,p=>p.prog],['Completed dribbles',p=>p.dribbles_ok,p=>p.dribbles_ok],['Ball recoveries',p=>p.recoveries,p=>p.recoveries]];
+$('leaders').innerHTML=L.map(([t,f,v],i)=>{const p=[...P].sort((a,b)=>f(b)-f(a))[0];return `<div class="lead clk" data-p="${p.full}"><div class="n">${v(p)}</div><div><small>${t}</small><b>${p.player}</b></div></div>`}).join('');
+document.querySelectorAll('#leaders .lead').forEach(d=>d.onclick=()=>{go('players');openPlayer(d.dataset.p)});})();
+
+(function(){const s=$('xgChart'),mid=180,k=30,bw=950/34,x0=48;
+[1,2,3,4].forEach(v=>{el('line',{x1:x0,x2:1000,y1:mid-v*k,y2:mid-v*k,stroke:'#1f1f1f'},s);txt(s,2,mid-v*k+4,v+' xG',{class:'ax'});if(v<4){el('line',{x1:x0,x2:1000,y1:mid+v*k,y2:mid+v*k,stroke:'#1f1f1f'},s);txt(s,2,mid+v*k+4,v+' xG',{class:'ax'})}});
+el('line',{x1:x0,x2:1000,y1:mid,y2:mid,stroke:'#444'},s);
+M.forEach((m,i)=>{const x=x0+i*bw+4,w=bw-8,g=el('g',{class:'clk'},s);
+el('rect',{x,y:mid-m.xg_for*k,width:w,height:m.xg_for*k,fill:'var(--red)',rx:2},g);el('rect',{x,y:mid+1,width:w,height:m.xg_against*k,fill:'var(--them)',rx:2},g);
+for(let j=0;j<m.gf;j++)el('circle',{cx:x+w/2,cy:mid-m.xg_for*k-7-j*8,r:3.1,fill:'#fff'},g);
+for(let j=0;j<m.ga;j++)el('circle',{cx:x+w/2,cy:mid+m.xg_against*k+8+j*8,r:3.1,fill:'#fff'},g);
+txt(g,x+w/2,322,m.result,{'text-anchor':'middle','font-size':11,'font-weight':700,fill:m.result=='W'?'var(--red)':'#9a9a9a'});
+hov(g,`<b>MD${m.week} ${m.home?'vs':'at'} ${m.opponent}</b> · ${m.date}<br>${m.gf}–${m.ga} · xG ${f2(m.xg_for)}–${f2(m.xg_against)}`);g.onclick=()=>openMatch(i)});
+const roll=M.map((m,i)=>{const w=M.slice(Math.max(0,i-4),i+1);return avg(w,x=>x.xg_for)});
+el('polyline',{points:roll.map((v,i)=>[x0+i*bw+bw/2,mid-v*k].join(',')).join(' '),fill:'none',stroke:'#f2c94c','stroke-width':2.2,'stroke-linejoin':'round'},s);})();
+
+(function(){const rows=[['Home',M.filter(m=>m.home)],['Away',M.filter(m=>!m.home)]];
+$('homeAway').innerHTML=rows.map(([n,a])=>{const w=a.filter(m=>m.result=='W').length,d=a.filter(m=>m.result=='D').length;
+return `<div style="background:var(--card2);border-radius:10px;padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b class="cond" style="font-size:22px;text-transform:uppercase">${n}</b><span class="hint" style="margin:0">${w}W ${d}D 0L · ${3*w+d} pts</span></div>
+<div class="mini" style="margin-top:8px"><div><b>${f1(avg(a,m=>m.gf))}</b><span>goals for</span></div><div><b>${f1(avg(a,m=>m.ga))}</b><span>goals against</span></div><div><b>${f2(avg(a,m=>m.xg_for))}</b><span>xG for</span></div></div></div>`}).join('');
+const F={};M.forEach(m=>{const f=m.formation.us;(F[f]=F[f]||[]).push(m)});const top=Math.max(...Object.values(F).map(a=>a.length));
+$('forms').innerHTML=Object.entries(F).sort((a,b)=>b[1].length-a[1].length).map(([f,a])=>{const w=a.filter(m=>m.result=='W').length;
+return `<div class="hb"><b>${f}</b><i style="width:${100*a.length/top}%"></i><em>${a.length}</em></div><div class="hint" style="margin:-4px 0 8px 126px">${w}W ${a.length-w}D · ${f1(avg(a,m=>m.gf))} scored per game</div>`}).join('');
+const O={};M.forEach(m=>{const o=O[m.opponent]=O[m.opponent]||{gf:0,ga:0,r:[]};o.gf+=m.gf;o.ga+=m.ga;o.r.push(m.result)});
+$('opps').innerHTML=Object.entries(O).sort((a,b)=>(b[1].gf-b[1].ga)-(a[1].gf-a[1].ga)).map(([n,o])=>{const d=o.gf-o.ga;
+return `<div class="hb" style="grid-template-columns:110px 1fr 54px"><span>${short(n)}</span><i style="width:${Math.max(4,d*12)}%;background:${d>0?'var(--red)':'#666'}"></i><em>${o.gf}–${o.ga}</em></div>`}).join('');})();
+
+// ---------- GOALS ----------
+(function(){const s=$('minChart'),B=[0,15,30,45,60,75],lab=['0–15','16–30','31–45','46–60','61–75','76–90+'];
+const band=g=>Math.min(5,Math.floor(Math.max(0,g.min-1)/15));
+const us=B.map(()=>0),th=B.map(()=>0);M.forEach(m=>m.goals.forEach(g=>(g.team=='us'?us:th)[band(g)]++));
+const top=Math.max(...us),Y=v=>215-v*(190/top),bw=70;
+[0,5,10,15,20,25].filter(v=>v<=top+2).forEach(v=>{el('line',{x1:30,x2:495,y1:Y(v),y2:Y(v),stroke:'#1f1f1f'},s);txt(s,8,Y(v)+4,v,{class:'ax'})});
+us.forEach((v,i)=>{const x=40+i*76;const a=el('rect',{x,y:Y(v),width:bw/2-2,height:215-Y(v),fill:'var(--red)',rx:3},s),b=el('rect',{x:x+bw/2,y:Y(th[i]),width:bw/2-2,height:215-Y(th[i]),fill:'var(--them)',rx:3},s);
+txt(s,x+bw/4-1,Y(v)-5,v,{'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'});txt(s,x+bw*3/4-1,Y(th[i])-5,th[i],{'text-anchor':'middle','font-size':11,fill:'var(--mute)'});
+txt(s,x+bw/2,236,lab[i],{'text-anchor':'middle',class:'ax'});hov(a,`${lab[i]} min: <b>${v}</b> scored`);hov(b,`${lab[i]} min: <b>${th[i]}</b> conceded`)});
+const G=M.flatMap(m=>m.goals.filter(g=>g.team=='us'));
+const play=g=>g.og?'Own goal':g.pen?'Penalty':({'Regular Play':'Open play','From Counter':'Counter-attack','From Corner':'After a corner','From Free Kick':'After a free kick','From Throw In':'After a throw-in','From Goal Kick':'From the back','From Keeper':'From the back','From Kick Off':'After kick-off','Other':'Other'}[g.play]||g.play);
+const list=(id,title,f)=>{const c={};G.forEach(g=>{const k=f(g);if(k)c[k]=(c[k]||0)+1});const top=Math.max(...Object.values(c));
+$(id).innerHTML=`<div class="hint" style="margin:0 0 4px;text-transform:uppercase;letter-spacing:.8px">${title}</div>`+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb" style="grid-template-columns:112px 1fr 30px"><span>${k}</span><i style="width:${100*v/top}%"></i><em>${v}</em></div>`).join('')};
+list('howPlay','Situation',play);list('howBody','Body part',g=>g.og?'':g.body=='Head'?'Header':g.body.replace(' Foot',' foot'));list('howBox','Distance',g=>g.og?'':g.box?'Inside the box':'Outside the box');})();
+
+function halfPitch(s){s.innerHTML='';const a={fill:'none',stroke:'#3c5446','stroke-width':.4};
+el('rect',{x:58,y:0,width:62,height:80,fill:'var(--grass)'},s);for(let i=60;i<120;i+=10)el('rect',{x:i,y:0,width:5,height:80,fill:'var(--grass2)'},s);
+el('rect',{x:58,y:0,width:62,height:80,...a},s);el('line',{x1:60,x2:60,y1:0,y2:80,...a},s);el('path',{d:'M60,30 A10,10 0 0,1 60,50',...a},s);
+el('rect',{x:102,y:18,width:18,height:44,...a},s);el('rect',{x:114,y:30,width:6,height:20,...a},s);el('path',{d:'M102,32.7 A10,10 0 0,0 102,47.3',...a},s);el('circle',{cx:108,cy:40,r:.4,fill:'#3c5446'},s);el('rect',{x:120,y:36,width:1.4,height:8,fill:'#ddd'},s)}
+let side='us',gOnly=false,noPen=false;
+function allShots(){const s=$('allShots');halfPitch(s);let sh=M.flatMap((m,i)=>m.shots.filter(t=>t.team==side).map(t=>({...t,m:i})));
+if(noPen)sh=sh.filter(t=>!t.pen);if(gOnly)sh=sh.filter(t=>t.goal);sh.sort((a,b)=>b.xg-a.xg);
+sh.forEach(t=>{const c=el('circle',{cx:t.x,cy:t.y,r:.7+Math.sqrt(t.xg)*3.4,fill:t.goal?'#fff':side=='us'?'var(--red)':'var(--them)','fill-opacity':t.goal?.95:.45,stroke:t.goal?'var(--red)':'none','stroke-width':.35,class:'clk'},s);
+hov(c,()=>`<b>${t.player}</b> ${t.min}' · ${M[t.m].home?'vs':'at'} ${short(M[t.m].opponent)}<br>xG ${f2(t.xg)} · ${t.body}${t.pen?' · penalty':''} · ${t.outcome}`);c.onclick=()=>openMatch(t.m)});
+const all=M.flatMap(m=>m.shots.filter(t=>t.team==side&&(!noPen||!t.pen))),gl=all.filter(t=>t.goal),box=all.filter(t=>t.x>=102&&t.y>=18&&t.y<=62);
+$('shotNote').textContent=`${side=='us'?'Leverkusen':'Opponents'}: ${all.length} shots, ${gl.length} goals${noPen?' (no penalties)':''}. Hover a shot, click to open its match.`;
+$('shotSide').innerHTML=`<div class="mini" style="grid-template-columns:1fr 1fr"><div><b>${all.length}</b><span>shots</span></div><div><b>${gl.length}</b><span>goals</span></div><div><b>${f1(sum(all,t=>t.xg))}</b><span>xG</span></div><div><b>${f0(pct(gl.length,all.length))}%</b><span>conversion</span></div><div><b>${f2(sum(all,t=>t.xg)/all.length)}</b><span>xG per shot</span></div><div><b>${f0(pct(box.length,all.length))}%</b><span>shots from the box</span></div></div>
+<div class="hint mt">Top shooters</div>`+Object.entries(all.reduce((o,t)=>(o[t.player]=(o[t.player]||[0,0,0]),o[t.player][0]++,o[t.player][1]+=t.goal,o[t.player][2]+=t.xg,o),{})).sort((a,b)=>b[1][0]-a[1][0]).slice(0,6)
+.map(([n,v])=>`<div class="hb" style="grid-template-columns:120px 1fr 70px"><span>${n}</span><i style="width:${100*v[0]/all.length*3}%"></i><em>${v[0]} · ${v[1]}G</em></div>`).join('')}
+document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;document.querySelectorAll('[data-side]').forEach(x=>x.setAttribute('aria-pressed',x==b));allShots()});
+$('goalsOnly').onclick=e=>{gOnly=!gOnly;e.target.setAttribute('aria-pressed',gOnly);allShots()};$('noPens').onclick=e=>{noPen=!noPen;e.target.setAttribute('aria-pressed',noPen);allShots()};allShots();
+
+// ---------- MATCH ----------
+function fullPitch(s){s.innerHTML='';const a={fill:'none',stroke:'#3c5446','stroke-width':.4};
+el('rect',{x:0,y:0,width:120,height:80,fill:'var(--grass)'},s);for(let i=0;i<120;i+=10)el('rect',{x:i,y:0,width:5,height:80,fill:'var(--grass2)'},s);
 el('rect',{x:0,y:0,width:120,height:80,...a},s);el('line',{x1:60,x2:60,y1:0,y2:80,...a},s);el('circle',{cx:60,cy:40,r:10,...a},s);
-[[0,1],[120,-1]].forEach(([x0,d])=>{el('rect',{x:d>0?0:102,y:18,width:18,height:44,...a},s);el('rect',{x:d>0?0:114,y:30,width:6,height:20,...a},s);
-el('rect',{x:d>0?-1.5:120,y:36,width:1.5,height:8,fill:'#cfd8d3'},s)});}
-function draw(i){const m=M[i],s=$('pitch');pitch(s);
-$('score').textContent=`${m.home?'Leverkusen':short(m.opponent)} ${m.home?m.gf:m.ga} - ${m.home?m.ga:m.gf} ${m.home?short(m.opponent):'Leverkusen'}`;
-$('meta').textContent=`Matchday ${m.week} · ${m.date} · ${m.home?'home':'away'} · ${{W:'win',D:'draw',L:'loss'}[m.result]}`;
-const sh=[...m.shots].sort((a,b)=>b.xg-a.xg);
-sh.forEach(t=>{const us=t.team=='us',x=us?t.x:120-t.x,y=us?t.y:80-t.y;
-const c=el('circle',{cx:x,cy:y,r:1+Math.sqrt(t.xg)*5,fill:t.goal?'var(--goal)':us?'var(--us)':'var(--them)','fill-opacity':t.goal?.95:.55,stroke:t.goal?'#fff':'none','stroke-width':.4},s);
-c.onmousemove=ev=>show(ev,`<b>${t.player}</b> ${t.min}'<br>xG ${f2(t.xg)} · ${t.body}${t.pen?' · penalty':''}${t.goal?' · <b>goal</b>':''}`);c.onmouseleave=hide;});
-// xG race
-const r=$('race');r.innerHTML='';const end=Math.max(95,...m.shots.map(t=>t.min+1)),top=Math.max(1,m.xg_for,m.xg_against)*1.1,X=t=>30+t/end*360,Y=v=>230-v/top*210;
-[0,45,90].forEach(t=>{el('line',{x1:X(t),x2:X(t),y1:20,y2:230,stroke:'#1d2b24'},r);el('text',{x:X(t)-6,y:248,fill:'#5d7066','font-size':11},r).textContent=t+"'"});
-for(let v=0;v<=top;v+=top>3?1:.5){el('line',{x1:30,x2:390,y1:Y(v),y2:Y(v),stroke:'#1d2b24'},r);el('text',{x:2,y:Y(v)+4,fill:'#5d7066','font-size':11},r).textContent=v}
-['us','them'].forEach(team=>{let acc=0,pts=[[X(0),Y(0)]];m.shots.filter(t=>t.team==team).sort((a,b)=>a.min-b.min).forEach(t=>{pts.push([X(t.min),Y(acc)]);acc+=t.xg;pts.push([X(t.min),Y(acc)]);
-if(t.goal)el('circle',{cx:X(t.min),cy:Y(acc),r:4,fill:'var(--goal)'},r)});pts.push([X(end),Y(acc)]);
-el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:team=='us'?'var(--us)':'var(--them)','stroke-width':2.5},r).parentNode.insertBefore(r.lastChild,r.firstChild.nextSibling)});
-el('text',{x:34,y:14,fill:'#93a69b','font-size':12},r).textContent='xG race by minute (yellow = goal)';
-const us=m.shots.filter(t=>t.team=='us'),th=m.shots.filter(t=>t.team=='them');
-$('stats').innerHTML=[[`${f2(m.xg_for)} - ${f2(m.xg_against)}`,'xG'],[`${us.length} - ${th.length}`,'shots'],[`${m.possession}%`,'share of passes']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');}
-const first=Math.max(0,M.findIndex(m=>m.opponent.includes('Bremen')&&m.gf==5));   // the title-winning 5-0
-$('pick').value=first;draw(first);
+[[0,1],[120,-1]].forEach(([x0,d])=>{el('rect',{x:d>0?0:102,y:18,width:18,height:44,...a},s);el('rect',{x:d>0?0:114,y:30,width:6,height:20,...a},s);el('rect',{x:d>0?-1.4:120,y:36,width:1.4,height:8,fill:'#ddd'},s)})}
+M.forEach((m,i)=>$('pick').add(new Option(`MD${m.week} · ${m.home?'vs':'at'} ${short(m.opponent)} · ${m.gf}–${m.ga}`,i)));
+$('strip').innerHTML=M.map((m,i)=>`<button class="${m.result}" data-i="${i}" title="MD${m.week} ${m.home?'vs':'at'} ${m.opponent} ${m.gf}-${m.ga}">${m.gf}-${m.ga}</button>`).join('');
+document.querySelectorAll('#strip button').forEach(b=>b.onclick=()=>drawMatch(+b.dataset.i));
+$('pick').onchange=e=>drawMatch(+e.target.value);let cur=0;
+$('prev').onclick=()=>drawMatch((cur+33)%34);$('next').onclick=()=>drawMatch((cur+1)%34);
+function openMatch(i){go('match');drawMatch(i)}
+function drawMatch(i){cur=i;const m=M[i];$('pick').value=i;document.querySelectorAll('#strip button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i==i));
+const L=['Leverkusen',m.formation.us],O=[short(m.opponent),m.formation.them],[h,a]=m.home?[L,O]:[O,L];
+$('board').innerHTML=`<div class="t">${h[0]}<div class="hint" style="margin:4px 0 0;font:500 12px Inter">${h[1]}</div></div><div class="sc">${m.home?m.gf:m.ga}–${m.home?m.ga:m.gf}</div><div class="t r">${a[0]}<div class="hint" style="margin:4px 0 0;font:500 12px Inter">${a[1]}</div></div>
+<div class="meta">Matchday ${m.week} · ${new Date(m.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}${m.stadium?' · '+m.stadium:''}${m.referee?' · Referee '+m.referee:''}</div>`;
+const gl=m.goals,line=g=>`${g.min}' <b>${g.player}</b>${g.pen?' (pen)':''}${g.assist?` <span class="hint">· ${g.assist}</span>`:''}`;
+$('goalList').innerHTML=`<div class="hint" style="margin:0">Leverkusen</div><div class="hint" style="margin:0;text-align:right">${short(m.opponent)}</div>`+
+(gl.length?Array.from({length:Math.max(gl.filter(g=>g.team=='us').length,gl.filter(g=>g.team=='them').length)},(_,k)=>{const u=gl.filter(g=>g.team=='us')[k],t=gl.filter(g=>g.team=='them')[k];return `<div class="us">${u?'⚽ '+line(u):''}</div><div class="them">${t?line(t)+' ⚽':''}</div>`}).join(''):'<div class="hint">No goals</div>');
+// shot map
+const s=$('pitch');fullPitch(s);[...m.shots].sort((a,b)=>b.xg-a.xg).forEach(t=>{const us=t.team=='us',x=us?t.x:120-t.x,y=us?t.y:80-t.y;
+const c=el('circle',{cx:x,cy:y,r:.9+Math.sqrt(t.xg)*4.4,fill:t.goal?'#fff':us?'var(--red)':'var(--them)','fill-opacity':t.goal?.95:.55,stroke:t.goal?(us?'var(--red)':'#000'):'none','stroke-width':.5},s);
+hov(c,`<b>${t.player}</b> ${t.min}'<br>xG ${f2(t.xg)} · ${t.body}${t.pen?' · penalty':''} · ${t.outcome}`)});
+// race
+const r=$('race');r.innerHTML='';const end=Math.max(95,...m.shots.map(t=>t.min+1)),top=Math.max(1,m.xg_for,m.xg_against)*1.12,X=t=>34+t/end*376,Y=v=>200-v/top*185;
+for(let v=0;v<=top;v+=top>3?1:.5){el('line',{x1:34,x2:410,y1:Y(v),y2:Y(v),stroke:'#1f1f1f'},r);txt(r,4,Y(v)+4,v,{class:'ax'})}
+[0,15,30,45,60,75,90].forEach(t=>txt(r,X(t)-6,220,t+"'",{class:'ax'}));el('line',{x1:X(45),x2:X(45),y1:10,y2:200,stroke:'#333','stroke-dasharray':'3 3'},r);
+['them','us'].forEach(team=>{let acc=0;const pts=[[X(0),Y(0)]],dots=[];m.shots.filter(t=>t.team==team).sort((a,b)=>a.min-b.min).forEach(t=>{pts.push([X(t.min),Y(acc)]);acc+=t.xg;pts.push([X(t.min),Y(acc)]);if(t.goal)dots.push([X(t.min),Y(acc),t])});pts.push([X(end),Y(acc)]);
+el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:team=='us'?'var(--red)':'var(--them)','stroke-width':2.6},r);
+dots.forEach(([x,y,t])=>{const c=el('circle',{cx:x,cy:y,r:5,fill:'#fff',stroke:team=='us'?'var(--red)':'#555','stroke-width':2},r);hov(c,`<b>${t.player}</b> ${t.min}' · goal`)});
+txt(r,X(end)+3,Y(acc)+4,f2(acc),{'font-size':12,'font-weight':700,fill:team=='us'?'#fff':'var(--mute)'})});
+// network
+const N=m.network,n=$('net');fullPitch(n);$('netNote').textContent=`Leverkusen's starting XI (${m.formation.us}) until the first substitution (${N.until}'): average pass positions, lines for 3+ completed passes between two players.`;
+const mx=Math.max(...N.edges.map(e=>e[2]),1);N.edges.forEach(([i,j,c])=>{const a=N.nodes[i],b=N.nodes[j];const l=el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#fff','stroke-opacity':.12+.6*c/mx,'stroke-width':.3+2.4*c/mx},n);hov(l,`${a.name} ↔ ${b.name}: <b>${c}</b> passes`)});
+const mn=Math.max(...N.nodes.map(x=>x.n),1);N.nodes.forEach(x=>{const g=el('g',{},n);el('circle',{cx:x.x,cy:x.y,r:2.2+3*Math.sqrt(x.n/mn),fill:'var(--red)',stroke:'#fff','stroke-width':.5},g);
+txt(g,x.x,x.y+1.2,x.no,{'text-anchor':'middle','font-size':3,'font-weight':700,fill:'#fff'});txt(g,x.x,x.y+7.6,x.name.split(' ').slice(-1)[0],{'text-anchor':'middle','font-size':2.6,fill:'#ddd'});hov(g,`<b>${x.name}</b> · ${x.pos}<br>${x.n} passes made or received`)});
+// stats
+const u=m.stats.us,t=m.stats.them,rows=[['Share of passes',f1(m.possession),f1(100-m.possession),'%'],['xG',f2(m.xg_for),f2(m.xg_against)],['Shots',u.shots,t.shots],['Passes',u.passes,t.passes],['Pass accuracy',f0(pct(u.passes_ok,u.passes)),f0(pct(t.passes_ok,t.passes)),'%'],
+['Passes into final third',u.final_third_passes,t.final_third_passes],['Passes into the box',u.box_entries,t.box_entries],['Crosses',u.crosses,t.crosses],['Corners',u.corners,t.corners],['Pressures',u.pressures,t.pressures],['Tackles',u.tackles,t.tackles],['Interceptions',u.interceptions,t.interceptions],['Completed dribbles',u.dribbles_ok,t.dribbles_ok],['Fouls',u.fouls,t.fouls],['Yellow cards',u.yellow,t.yellow],['Red cards',u.red,t.red]];
+$('cmp').innerHTML=rows.map(([n,a,b,unit=''])=>{const A=+a,B=+b,T=A+B||1;return `<div class="cmp"><b>${a}${unit}</b><div class="bar"><span>${n}</span><div><i style="width:${100*A/T}%"></i><u style="width:${100*B/T}%"></u></div></div><b>${b}${unit}</b></div>`}).join('');}
+drawMatch(Math.max(0,M.findIndex(m=>m.opponent.includes('Bremen')&&m.gf==5)));
 
-// players
-const COLS=[['player','Player'],['apps','Apps'],['minutes','Min'],['goals','Goals'],['xg','xG'],['npxg','npxG'],['assists','Ast'],['xa','xA'],['shots','Shots'],['prog','Prog. passes'],['pressures','Pressures']];
-const RATE=['goals','xg','npxg','assists','xa','shots','prog','pressures'];let key='goals',desc=true,per90=false;
-function table(){const mm=+$('minmin').value,v=p=>RATE.includes(key)&&per90?p[key]/p.minutes*90:p[key];
-const rows=P.filter(p=>p.minutes>=mm).sort((a,b)=>typeof a[key]=='string'?(desc?b[key].localeCompare(a[key]):a[key].localeCompare(b[key])):(desc?v(b)-v(a):v(a)-v(b)));
-$('players').innerHTML='<thead><tr>'+COLS.map(([k,h])=>`<th data-k="${k}" class="${k==key?'on':''}">${h}${k==key?(desc?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
-rows.map(p=>'<tr>'+COLS.map(([k])=>{let x=p[k];if(k=='player')return `<td>${x}</td>`;if(k=='minutes')return `<td>${Math.round(x)}</td>`;
-if(per90&&RATE.includes(k))x=x/p.minutes*90;return `<td>${Number.isInteger(x)&&!per90?x:(per90&&RATE.includes(k)?f2(x):f1(x))}</td>`}).join('')+'</tr>').join('')+'</tbody>';
-document.querySelectorAll('#players th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;desc=k==key?!desc:true;key=k;table()});}
-$('per90').onclick=e=>{per90=!per90;e.target.setAttribute('aria-pressed',per90);table()};$('minmin').onchange=table;table();
+// ---------- PLAYERS ----------
+const SETS={attack:[['goals','Goals'],['xg','xG'],['npxg','npxG'],['shots','Shots'],['on_target','On target'],['assists','Ast'],['xa','xA'],['dribbles_ok','Dribbles']],
+pass:[['passes','Passes'],['acc','Pass %'],['prog','Prog.'],['key_passes','Key passes'],['xa','xA'],['assists','Ast'],['crosses','Crosses']],
+def:[['tackles','Tackles'],['interceptions','Int.'],['pressures','Pressures'],['recoveries','Recoveries']]};
+const NORATE=['acc'];let key='goals',desc=true,per90=false,sel=null;
+const val=(p,k)=>k=='acc'?pct(p.passes_ok,p.passes):per90?p[k]/p.minutes*90:p[k];
+function ptable(){const set=SETS[$('cols').value],mm=+$('minmin').value;if(![...set.map(c=>c[0]),'player','position','apps','minutes'].includes(key)){key=set[0][0];desc=true}
+const cols=[['player','Player'],['position','Position'],['apps','Apps'],['minutes','Min'],...set];
+const rows=P.filter(p=>p.minutes>=mm).sort((a,b)=>{const x=typeof a[key]=='string'?a[key].localeCompare(b[key]):val(a,key)-val(b,key);return desc?-x:x});
+const mx={};set.forEach(([k])=>mx[k]=Math.max(...rows.map(p=>val(p,k))));
+$('ptable').innerHTML='<thead><tr>'+cols.map(([k,h])=>`<th data-k="${k}" class="${k==key?'on':''}">${h}${k==key?(desc?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
+rows.map(p=>`<tr data-p="${p.full}" class="${p.full==sel?'sel':''}">`+cols.map(([k])=>{if(k=='player')return `<td><b>${p.player}</b></td>`;if(k=='position')return `<td class="hint" style="margin:0">${p.position}</td>`;if(k=='minutes'||k=='apps')return `<td>${f0(p[k])}</td>`;
+const v=val(p,k),s=k=='acc'?f0(v)+'%':(per90||!Number.isInteger(v))?f2(v):v;const a=mx[k]?v/mx[k]:0;return `<td style="background:rgba(227,34,33,${(a*.38).toFixed(2)})">${s}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+document.querySelectorAll('#ptable th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;desc=k==key?!desc:true;key=k;ptable()});
+document.querySelectorAll('#ptable tbody tr').forEach(tr=>tr.onclick=()=>openPlayer(tr.dataset.p))}
+$('per90').onclick=e=>{per90=!per90;e.target.setAttribute('aria-pressed',per90);ptable()};$('minmin').onchange=ptable;$('cols').onchange=ptable;
+function openPlayer(full){sel=full;const p=P.find(x=>x.full==full);ptable();const c=$('pcard');
+c.innerHTML=`<div class="pc"><div><div class="pos">${p.position}</div><h3>${p.player}</h3><div class="hint">${p.apps} apps · ${p.starts} starts · ${f0(p.minutes)} min</div>
+<div class="mini"><div><b>${p.goals}</b><span>goals</span></div><div><b>${p.assists}</b><span>assists</span></div><div><b>${f1(p.xg)}</b><span>xG</span></div><div><b>${f1(p.xa)}</b><span>xA</span></div><div><b>${p.key_passes}</b><span>key passes</span></div><div><b>${f0(pct(p.passes_ok,p.passes))}%</b><span>pass accuracy</span></div>
+<div><b>${p.prog}</b><span>prog. passes</span></div><div><b>${p.dribbles_ok}</b><span>dribbles</span></div><div><b>${p.tackles+p.interceptions}</b><span>tackles + int.</span></div></div>
+<svg id="pshots" viewBox="58 -2 64 84" style="margin-top:12px"></svg><div class="hint">Shots: ${p.shots} (${p.on_target} on target)</div></div>
+<div><h2>Match by match</h2><p class="hint">Minutes per match (bar), goals and assists marked. Click a bar to open the match.</p><svg id="pgames" viewBox="0 0 640 230"></svg>
+<div class="legend"><span><i class="dot" style="background:#4a4a4a"></i>Minutes</span><span><i class="dot" style="background:#fff"></i>Goal</span><span><i class="dot" style="background:var(--red)"></i>Assist</span><span><i class="dot" style="background:#f2c94c"></i>xG in the match</span></div></div></div>`;
+const s=$('pshots');halfPitch(s);[...p.shotmap].sort((a,b)=>b[2]-a[2]).forEach(([x,y,xg,g])=>el('circle',{cx:x,cy:y,r:.7+Math.sqrt(xg)*3.4,fill:g?'#fff':'var(--red)','fill-opacity':g?.95:.5,stroke:g?'var(--red)':'none','stroke-width':.35},s));
+const G=$('pgames'),bw=600/34,byM={};p.games.forEach(g=>byM[g[0]]=g);
+[0,45,90].forEach(v=>{el('line',{x1:30,x2:635,y1:190-v*1.6,y2:190-v*1.6,stroke:'#1f1f1f'},G);txt(G,4,194-v*1.6,v+"'",{class:'ax'})});
+M.forEach((m,i)=>{const x=34+i*bw,g=byM[i],grp=el('g',{class:'clk'},G);el('rect',{x,y:40,width:bw-3,height:150,fill:'transparent'},grp);
+if(g){el('rect',{x,y:190-Math.min(g[1],100)*1.6,width:bw-3,height:Math.min(g[1],100)*1.6,fill:'#3f3f3f',rx:2},grp);
+for(let k=0;k<g[2];k++)el('circle',{cx:x+(bw-3)/2,cy:30-k*9,r:3.6,fill:'#fff'},grp);for(let k=0;k<g[4];k++)el('circle',{cx:x+(bw-3)/2,cy:30-(g[2]+k)*9,r:3.6,fill:'var(--red)'},grp);
+if(g[3]>0)el('rect',{x:x+2,y:190-g[3]*60,width:bw-7,height:g[3]*60,fill:'#f2c94c','fill-opacity':.85,rx:1},grp)}
+txt(grp,x+(bw-3)/2,210,m.result,{'text-anchor':'middle','font-size':9,fill:m.result=='W'?'var(--red)':'#888'});
+hov(grp,`<b>MD${m.week} ${m.home?'vs':'at'} ${short(m.opponent)}</b> ${m.gf}–${m.ga}<br>${g?`${g[1]}' · ${g[2]} goals · ${g[4]} assists · xG ${f2(g[3])}`:'Did not play'}`);grp.onclick=()=>openMatch(i)});}
+openPlayer(P[0].full);
+
+// ---------- STYLE ----------
+$('styleKpis').innerHTML=[[f0(US('passes')/34),'passes per match'],[`${f0(pct(US('passes_ok'),US('passes')))}%`,'pass accuracy'],[f0(US('pressures')/34),'pressures per match'],[f1(US('box_entries')/34),'passes into the box per match'],[f1(US('shots')/34),'shots per match'],[f1(TH('shots')/34),'shots allowed per match']]
+.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+(function(){const s=$('terr'),X=i=>34+i*(456/33),Y=v=>215-v*1.9;
+[0,25,50,75,100].forEach(v=>{el('line',{x1:30,x2:495,y1:Y(v),y2:Y(v),stroke:'#1f1f1f'},s);txt(s,4,Y(v)+4,v+'%',{class:'ax'})});
+el('line',{x1:30,x2:495,y1:Y(50),y2:Y(50),stroke:'#444','stroke-dasharray':'3 3'},s);
+el('polyline',{points:M.map((m,i)=>[X(i),Y(m.possession)].join(',')).join(' '),fill:'none',stroke:'var(--red)','stroke-width':2.5},s);
+el('polyline',{points:M.map((m,i)=>[X(i),Y(100-m.possession)].join(',')).join(' '),fill:'none',stroke:'var(--them)','stroke-width':2},s);
+M.forEach((m,i)=>{const c=el('circle',{cx:X(i),cy:Y(m.possession),r:3.4,fill:'var(--red)',class:'clk'},s);hov(c,`<b>MD${m.week} ${short(m.opponent)}</b><br>Share of passes ${m.possession}% · final-third passes ${m.stats.us.final_third_passes}–${m.stats.them.final_third_passes} · box ${m.stats.us.box_entries}–${m.stats.them.box_entries}`);c.onclick=()=>openMatch(i)});
+txt(s,34,240,'Share of passes per match (MD1 → MD34)',{class:'ax'});
+const rows=[['Shots','shots'],['Passes','passes'],['Passes into final third','final_third_passes'],['Passes into the box','box_entries'],['Crosses','crosses'],['Corners','corners'],['Pressures','pressures'],['Tackles','tackles'],['Interceptions','interceptions'],['Completed dribbles','dribbles_ok'],['Fouls','fouls'],['Yellow cards','yellow']];
+$('avgCmp').innerHTML=rows.map(([n,k])=>{const a=US(k)/34,b=TH(k)/34,T=a+b||1;return `<div class="cmp"><b>${f1(a)}</b><div class="bar"><span>${n}</span><div><i style="width:${100*a/T}%"></i><u style="width:${100*b/T}%"></u></div></div><b>${f1(b)}</b></div>`}).join('');
+const sc=$('scatter'),Q=P.filter(p=>p.minutes>=900),x9=p=>p.passes_ok/p.minutes*90,y9=p=>p.prog/p.minutes*90,mxX=Math.max(...Q.map(x9))*1.08,mxY=Math.max(...Q.map(y9))*1.12,SX=v=>60+v/mxX*920,SY=v=>340-v/mxY*320;
+for(let v=0;v<=mxX;v+=10){el('line',{x1:SX(v),x2:SX(v),y1:20,y2:340,stroke:'#1c1c1c'},sc);txt(sc,SX(v)-6,360,v,{class:'ax'})}
+for(let v=0;v<=mxY;v+=2){el('line',{x1:60,x2:980,y1:SY(v),y2:SY(v),stroke:'#1c1c1c'},sc);txt(sc,30,SY(v)+4,v,{class:'ax'})}
+txt(sc,520,378,'Completed passes per 90 →',{class:'ax','text-anchor':'middle'});txt(sc,64,14,'↑ Progressive passes per 90',{class:'ax'});
+Q.forEach(p=>{const g=el('g',{class:'clk'},sc);el('circle',{cx:SX(x9(p)),cy:SY(y9(p)),r:4+p.minutes/500,fill:'var(--red)','fill-opacity':.75,stroke:'#fff','stroke-width':1},g);
+txt(g,SX(x9(p))+8+p.minutes/500,SY(y9(p))+4,p.player.split(' ').slice(-1)[0],{'font-size':12,fill:'#ddd'});hov(g,`<b>${p.player}</b> · ${p.position}<br>${f1(x9(p))} completed passes, ${f1(y9(p))} progressive per 90`);g.onclick=()=>{go('players');openPlayer(p.full)}});})();
+if(['season','goals','match','players','style'].includes(location.hash.slice(1)))go(location.hash.slice(1));
 </script>
 </body>
 </html>
